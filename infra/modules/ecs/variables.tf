@@ -42,10 +42,3 @@ variable "processed_bucket_name" {
   type = string
 }
 
-variable "jobs_table_arn" {
-  type = string
-}
-
-variable "jobs_table_name" {
-  type = string
-}

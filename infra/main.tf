@@ -54,8 +54,6 @@ module "ecs" {
   raw_bucket_name       = module.storage.raw_bucket_name
   processed_bucket_arn  = module.storage.processed_bucket_arn
   processed_bucket_name = module.storage.processed_bucket_name
-  jobs_table_arn        = module.storage.jobs_table_arn
-  jobs_table_name       = module.storage.jobs_table_name
 }
 
 module "orchestration" {

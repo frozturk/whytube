@@ -137,9 +137,30 @@ locals {
     }
   }
 
+  update_status_task = {
+    Type     = "Task"
+    Resource = "arn:aws:states:::lambda:invoke"
+    Parameters = {
+      FunctionName = var.update_status_lambda_arn
+    }
+    ResultPath = null
+  }
+
   state_machine_definition = {
-    StartAt = "Validate"
+    StartAt = "SetValidating"
     States = {
+      SetValidating = merge(local.update_status_task, {
+        Parameters = {
+          FunctionName = var.update_status_lambda_arn
+          Payload = {
+            "jobId.$"     = "$.sourceKey"
+            status        = "VALIDATING"
+            extractJobId  = true
+          }
+        }
+        Next = "Validate"
+      })
+
       Validate = {
         Type     = "Task"
         Resource = "arn:aws:states:::lambda:invoke"
@@ -169,8 +190,19 @@ locals {
             ResultPath  = "$.error"
           }
         ]
-        Next = "Transcode"
+        Next = "SetTranscoding"
       }
+
+      SetTranscoding = merge(local.update_status_task, {
+        Parameters = {
+          FunctionName = var.update_status_lambda_arn
+          Payload = {
+            "jobId.$" = "$.jobId"
+            status    = "TRANSCODING"
+          }
+        }
+        Next = "Transcode"
+      })
 
       Transcode = {
         Type     = "Task"
@@ -213,8 +245,19 @@ locals {
           "frameKey.$" = "$.frameKey"
         }
         ResultPath = "$.transcode"
-        Next       = "GenerateThumbnails"
+        Next       = "SetGeneratingThumbnails"
       }
+
+      SetGeneratingThumbnails = merge(local.update_status_task, {
+        Parameters = {
+          FunctionName = var.update_status_lambda_arn
+          Payload = {
+            "jobId.$" = "$.jobId"
+            status    = "GENERATING_THUMBNAILS"
+          }
+        }
+        Next = "GenerateThumbnails"
+      })
 
       GenerateThumbnails = {
         Type     = "Task"
@@ -241,12 +284,10 @@ locals {
             ResultPath  = "$.error"
           }
         ]
-        Next = "UpdateJobStatus"
+        Next = "SetComplete"
       }
 
-      UpdateJobStatus = {
-        Type     = "Task"
-        Resource = "arn:aws:states:::lambda:invoke"
+      SetComplete = merge(local.update_status_task, {
         Parameters = {
           FunctionName = var.update_status_lambda_arn
           Payload = {
@@ -254,9 +295,8 @@ locals {
             status    = "COMPLETE"
           }
         }
-        ResultPath = "$.updateResult"
-        Next       = "NotifyComplete"
-      }
+        Next = "NotifyComplete"
+      })
 
       NotifyComplete = {
         Type     = "Task"
@@ -275,9 +315,7 @@ locals {
         Type = "Succeed"
       }
 
-      JobFailed = {
-        Type     = "Task"
-        Resource = "arn:aws:states:::lambda:invoke"
+      JobFailed = merge(local.update_status_task, {
         Parameters = {
           FunctionName = var.update_status_lambda_arn
           Payload = {
@@ -286,9 +324,8 @@ locals {
             "reason.$" = "$.error.Cause"
           }
         }
-        ResultPath = "$.failResult"
-        Next       = "FailState"
-      }
+        Next = "FailState"
+      })
 
       FailState = {
         Type  = "Fail"

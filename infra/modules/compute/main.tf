@@ -121,11 +121,6 @@ resource "aws_iam_role_policy" "validator" {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:HeadObject", "s3:DeleteObject"]
         Resource = "${var.raw_bucket_arn}/*"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["dynamodb:UpdateItem"]
-        Resource = var.jobs_table_arn
       }
     ]
   })

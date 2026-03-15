@@ -3,7 +3,8 @@ const { DynamoDBClient, UpdateItemCommand } = require("@aws-sdk/client-dynamodb"
 const dynamo = new DynamoDBClient({ region: process.env.REGION });
 
 exports.handler = async (event) => {
-  const { jobId, status, reason } = event;
+  const { status, reason } = event;
+  const jobId = event.extractJobId ? event.jobId.split("/")[0] : event.jobId;
 
   const params = {
     TableName: process.env.JOBS_TABLE,

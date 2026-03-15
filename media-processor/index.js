@@ -3,7 +3,6 @@ const { promisify } = require("util");
 const { createWriteStream, createReadStream } = require("fs");
 const { pipeline } = require("stream/promises");
 const { S3Client, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
-const { DynamoDBClient, UpdateItemCommand } = require("@aws-sdk/client-dynamodb");
 const { SFNClient, SendTaskSuccessCommand, SendTaskFailureCommand } = require("@aws-sdk/client-sfn");
 
 const execFileAsync = promisify(execFile);
@@ -19,12 +18,11 @@ const {
   SOURCE_KEY,
   SOURCE_BUCKET,
   OUTPUT_BUCKET,
-  JOBS_TABLE,
   AWS_REGION,
   TASK_TOKEN,
 } = process.env;
 
-const required = { JOB_ID, SOURCE_KEY, SOURCE_BUCKET, OUTPUT_BUCKET, JOBS_TABLE, AWS_REGION, TASK_TOKEN };
+const required = { JOB_ID, SOURCE_KEY, SOURCE_BUCKET, OUTPUT_BUCKET, AWS_REGION, TASK_TOKEN };
 for (const [k, v] of Object.entries(required)) {
   if (!v) {
     console.error(`Missing env var: ${k}`);
@@ -33,21 +31,7 @@ for (const [k, v] of Object.entries(required)) {
 }
 
 const s3 = new S3Client({ region: AWS_REGION });
-const dynamo = new DynamoDBClient({ region: AWS_REGION });
 const sfn = new SFNClient({ region: AWS_REGION });
-
-async function updateStatus(status) {
-  await dynamo.send(new UpdateItemCommand({
-    TableName: JOBS_TABLE,
-    Key: { id: { S: JOB_ID } },
-    UpdateExpression: "SET #s = :s, updatedAt = :t",
-    ExpressionAttributeNames: { "#s": "status" },
-    ExpressionAttributeValues: {
-      ":s": { S: status },
-      ":t": { S: new Date().toISOString() },
-    },
-  }));
-}
 
 async function downloadSource() {
   const { Body } = await s3.send(new GetObjectCommand({ Bucket: SOURCE_BUCKET, Key: SOURCE_KEY }));
@@ -93,7 +77,6 @@ async function extractFrame() {
 }
 
 async function main() {
-  await updateStatus("PROCESSING");
   await downloadSource();
   const videoOutputs = await transcode();
   const frameKey = await extractFrame();

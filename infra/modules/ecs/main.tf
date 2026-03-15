@@ -70,11 +70,6 @@ resource "aws_iam_role_policy" "task" {
       },
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:UpdateItem"]
-        Resource = var.jobs_table_arn
-      },
-      {
-        Effect   = "Allow"
         Action   = ["states:SendTaskSuccess", "states:SendTaskFailure"]
         Resource = "*"
       }
@@ -104,7 +99,6 @@ resource "aws_ecs_task_definition" "media_processor" {
       essential = true
       environment = [
         { name = "OUTPUT_BUCKET", value = var.processed_bucket_name },
-        { name = "JOBS_TABLE", value = var.jobs_table_name },
         { name = "AWS_REGION", value = var.region },
       ]
       logConfiguration = {
