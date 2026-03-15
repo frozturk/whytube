@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useRef } from "react";
 import ThemeToggle from "./components/ThemeToggle";
 import Upload from "./components/Upload";
 import JobList from "./components/JobList";
@@ -6,9 +6,11 @@ import JobDetail from "./components/JobDetail";
 
 export default function App() {
   const [selectedJob, setSelectedJob] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
+  const jobListRef = useRef();
 
-  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
+  function onUploadComplete() {
+    jobListRef.current?.startPolling();
+  }
 
   return (
     <div className="min-h-screen">
@@ -22,10 +24,10 @@ export default function App() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="space-y-8">
-            <Upload onUploadComplete={refresh} />
+            <Upload onUploadComplete={onUploadComplete} />
             <div>
               <h2 className="text-lg font-semibold mb-4">Jobs</h2>
-              <JobList key={refreshKey} onSelectJob={setSelectedJob} selectedJob={selectedJob} />
+              <JobList ref={jobListRef} onSelectJob={setSelectedJob} selectedJob={selectedJob} />
             </div>
           </div>
 
@@ -34,7 +36,7 @@ export default function App() {
               <JobDetail
                 jobId={selectedJob}
                 onClose={() => setSelectedJob(null)}
-                onDeleted={() => { setSelectedJob(null); refresh(); }}
+                onDeleted={() => { setSelectedJob(null); jobListRef.current?.startPolling(); }}
               />
             ) : (
               <div className="flex items-center justify-center h-64 rounded-2xl border border-dashed border-(--color-border) text-(--color-text-secondary) text-sm">

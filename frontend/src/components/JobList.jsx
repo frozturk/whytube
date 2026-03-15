@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useImperativeHandle, forwardRef } from "react";
 import { getJobs } from "../api";
 import StatusBadge from "./StatusBadge";
 
@@ -10,14 +10,26 @@ function timeAgo(dateStr) {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
-export default function JobList({ onSelectJob, selectedJob }) {
+const ACTIVE = ["PENDING", "VALIDATING", "PROCESSING"];
+
+function hasActive(jobs) {
+  return jobs.some((j) => ACTIVE.includes(j.status));
+}
+
+export default forwardRef(function JobList({ onSelectJob, selectedJob }, ref) {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const intervalRef = useRef(null);
 
   async function fetchJobs() {
     try {
       const data = await getJobs();
-      setJobs(data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+      const sorted = data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setJobs(sorted);
+      if (!hasActive(sorted) && intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
     } catch {
       /* ignore */
     } finally {
@@ -25,10 +37,17 @@ export default function JobList({ onSelectJob, selectedJob }) {
     }
   }
 
+  function startPolling() {
+    fetchJobs();
+    if (intervalRef.current) clearInterval(intervalRef.current);
+    intervalRef.current = setInterval(fetchJobs, 5000);
+  }
+
+  useImperativeHandle(ref, () => ({ startPolling }));
+
   useEffect(() => {
     fetchJobs();
-    const interval = setInterval(fetchJobs, 5000);
-    return () => clearInterval(interval);
+    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, []);
 
   if (loading) {
@@ -67,6 +86,4 @@ export default function JobList({ onSelectJob, selectedJob }) {
       ))}
     </div>
   );
-}
-
-export function refreshJobs() {}
+});
