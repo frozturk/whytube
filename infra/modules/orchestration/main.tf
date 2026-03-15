@@ -243,6 +243,7 @@ locals {
         ResultSelector = {
           "jobId.$"    = "$.jobId"
           "frameKey.$" = "$.frameKey"
+          "outputs.$"  = "$.outputs"
         }
         ResultPath = "$.transcode"
         Next       = "SetGeneratingThumbnails"
@@ -291,8 +292,11 @@ locals {
         Parameters = {
           FunctionName = var.update_status_lambda_arn
           Payload = {
-            "jobId.$" = "$.jobId"
-            status    = "COMPLETE"
+            "jobId.$"      = "$.jobId"
+            status         = "COMPLETE"
+            "outputs.$"    = "$.transcode.outputs"
+            "frameKey.$"   = "$.transcode.frameKey"
+            "thumbnails.$" = "$.thumbnailResult.Payload.outputs"
           }
         }
         Next = "NotifyComplete"

@@ -22,6 +22,21 @@ exports.handler = async (event) => {
     params.ExpressionAttributeValues[":r"] = { S: reason };
   }
 
+  if (event.outputs) {
+    params.UpdateExpression += ", videos = :v";
+    params.ExpressionAttributeValues[":v"] = { L: event.outputs.map(k => ({ S: k })) };
+  }
+
+  if (event.frameKey) {
+    params.UpdateExpression += ", frame_key = :f";
+    params.ExpressionAttributeValues[":f"] = { S: event.frameKey };
+  }
+
+  if (event.thumbnails) {
+    params.UpdateExpression += ", thumbnails = :t";
+    params.ExpressionAttributeValues[":t"] = { L: event.thumbnails.map(k => ({ S: k })) };
+  }
+
   await dynamo.send(new UpdateItemCommand(params));
 
   return { jobId, status };
