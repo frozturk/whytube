@@ -10,3 +10,5 @@ override.tf.json
 *_override.tf.json
 .DS_Store
 .claude
+*.zip
+node_modules
