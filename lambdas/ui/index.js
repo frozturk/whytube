@@ -1,5 +1,5 @@
-const { DynamoDBClient, GetItemCommand, ScanCommand } = require("@aws-sdk/client-dynamodb");
-const { S3Client, GetObjectCommand } = require("@aws-sdk/client-s3");
+const { DynamoDBClient, GetItemCommand, DeleteItemCommand, ScanCommand } = require("@aws-sdk/client-dynamodb");
+const { S3Client, GetObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const dynamo = new DynamoDBClient({ region: process.env.REGION });
@@ -11,6 +11,7 @@ exports.handler = async (event) => {
   if (route === "GET /jobs") return handleListJobs();
   if (route === "GET /job/{id}") return handleGetJob(event);
   if (route === "GET /job/{id}/outputs") return handleGetOutputs(event);
+  if (route === "DELETE /job/{id}") return handleDeleteJob(event);
 
   return {
     statusCode: 200,
@@ -68,6 +69,37 @@ async function handleGetOutputs(event) {
     : null;
 
   return json(200, { jobId, videos, thumbnails, frame });
+}
+
+async function handleDeleteJob(event) {
+  const jobId = event.pathParameters?.id;
+  if (!jobId) return json(400, { error: "missing job id" });
+
+  const result = await dynamo.send(new GetItemCommand({
+    TableName: process.env.JOBS_TABLE,
+    Key: { job_id: { S: jobId } },
+  }));
+
+  if (!result.Item) return json(404, { error: "job not found" });
+
+  await deleteS3Prefix(process.env.RAW_BUCKET, jobId + "/");
+  await deleteS3Prefix(process.env.PROCESSED_BUCKET, jobId + "/");
+
+  await dynamo.send(new DeleteItemCommand({
+    TableName: process.env.JOBS_TABLE,
+    Key: { job_id: { S: jobId } },
+  }));
+
+  return json(200, { deleted: jobId });
+}
+
+async function deleteS3Prefix(bucket, prefix) {
+  const list = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix }));
+  if (!list.Contents || !list.Contents.length) return;
+  await s3.send(new DeleteObjectsCommand({
+    Bucket: bucket,
+    Delete: { Objects: list.Contents.map(o => ({ Key: o.Key })) },
+  }));
 }
 
 async function sign(bucket, key) {
@@ -143,6 +175,8 @@ h2{font-size:1.125rem;margin:1.5rem 0 .75rem;color:#f8fafc}
 .output-card .label{padding:.375rem .5rem;font-size:.75rem;color:#94a3b8}
 .loading{color:#64748b;font-size:.875rem}
 .error{color:#ef4444;font-size:.875rem;margin-top:.25rem}
+.del-btn{background:none;border:1px solid #334155;color:#94a3b8;border-radius:4px;cursor:pointer;font-size:1rem;line-height:1;padding:0 .375rem;transition:all .15s}
+.del-btn:hover{border-color:#ef4444;color:#ef4444}
 .empty{color:#475569;text-align:center;padding:2rem}
 </style>
 </head>
@@ -194,7 +228,8 @@ function jobHtml(j) {
   const time = j.createdAt ? new Date(j.createdAt).toLocaleString() : '';
   return '<div class="job" id="job-'+j.jobId+'" onclick="toggleOutputs(\\'' + j.jobId + '\\')">'
     + '<div class="job-header"><div><div class="job-name">'+esc(name)+'</div><div class="job-id">'+j.jobId+'</div></div>'
-    + '<span class="badge '+j.status+'">'+j.status+'</span></div>'
+    + '<div style="display:flex;align-items:center;gap:.5rem"><span class="badge '+j.status+'">'+j.status+'</span>'
+    + '<button class="del-btn" onclick="event.stopPropagation();deleteJob(\\'' + j.jobId + '\\')">&times;</button></div></div>'
     + '<div class="job-time">'+esc(time)+'</div>'
     + (j.failureReason ? '<div class="error">'+esc(j.failureReason)+'</div>' : '')
     + '<div class="outputs" id="out-'+j.jobId+'" style="display:none"></div></div>';
@@ -245,6 +280,12 @@ function startPolling(jobId) {
       loadJobs();
     }
   })();
+}
+
+async function deleteJob(jobId) {
+  if (!confirm('Delete this job and all its files?')) return;
+  await fetch(API + '/job/' + jobId, { method: 'DELETE' });
+  loadJobs();
 }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }

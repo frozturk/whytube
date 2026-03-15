@@ -152,13 +152,18 @@ resource "aws_iam_role_policy" "ui" {
     Statement = [
       {
         Effect   = "Allow"
-        Action   = ["dynamodb:GetItem", "dynamodb:Scan"]
+        Action   = ["dynamodb:GetItem", "dynamodb:DeleteItem", "dynamodb:Scan"]
         Resource = var.jobs_table_arn
       },
       {
         Effect   = "Allow"
-        Action   = ["s3:GetObject"]
-        Resource = "${var.processed_bucket_arn}/*"
+        Action   = ["s3:GetObject", "s3:ListBucket"]
+        Resource = [var.processed_bucket_arn, var.raw_bucket_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:DeleteObject"]
+        Resource = ["${var.processed_bucket_arn}/*", "${var.raw_bucket_arn}/*"]
       }
     ]
   })
@@ -331,6 +336,12 @@ resource "aws_apigatewayv2_route" "job_status" {
 resource "aws_apigatewayv2_route" "job_outputs" {
   api_id    = aws_apigatewayv2_api.main.id
   route_key = "GET /job/{id}/outputs"
+  target    = "integrations/${aws_apigatewayv2_integration.ui.id}"
+}
+
+resource "aws_apigatewayv2_route" "job_delete" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "DELETE /job/{id}"
   target    = "integrations/${aws_apigatewayv2_integration.ui.id}"
 }
 
