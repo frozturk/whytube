@@ -16,6 +16,12 @@ data "archive_file" "thumbnail" {
   output_path = "${path.module}/../../../lambdas/thumbnail.zip"
 }
 
+data "archive_file" "ui" {
+  type        = "zip"
+  source_dir  = "${path.module}/../../../lambdas/ui"
+  output_path = "${path.module}/../../../lambdas/ui.zip"
+}
+
 data "archive_file" "update_status" {
   type        = "zip"
   source_dir  = "${path.module}/../../../lambdas/update-status"
@@ -57,6 +63,12 @@ resource "aws_iam_role" "validator" {
   tags               = var.tags
 }
 
+resource "aws_iam_role" "ui" {
+  name               = "${var.project_name}-ui-${var.environment}"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  tags               = var.tags
+}
+
 resource "aws_iam_role" "thumbnail" {
   name               = "${var.project_name}-thumbnail-${var.environment}"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
@@ -76,6 +88,11 @@ resource "aws_iam_role_policy_attachment" "presign_basic" {
 
 resource "aws_iam_role_policy_attachment" "validator_basic" {
   role       = aws_iam_role.validator.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy_attachment" "ui_basic" {
+  role       = aws_iam_role.ui.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
@@ -121,6 +138,22 @@ resource "aws_iam_role_policy" "validator" {
         Effect   = "Allow"
         Action   = ["s3:GetObject", "s3:HeadObject", "s3:DeleteObject"]
         Resource = "${var.raw_bucket_arn}/*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "ui" {
+  name = "${var.project_name}-ui-${var.environment}"
+  role = aws_iam_role.ui.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:GetItem"]
+        Resource = var.jobs_table_arn
       }
     ]
   })
@@ -206,6 +239,22 @@ resource "aws_lambda_function" "validator" {
   }
 }
 
+resource "aws_lambda_function" "ui" {
+  function_name    = "${var.project_name}-ui-${var.environment}"
+  filename         = data.archive_file.ui.output_path
+  source_code_hash = data.archive_file.ui.output_base64sha256
+  handler          = "index.handler"
+  runtime          = "nodejs20.x"
+  memory_size      = 256
+  timeout          = 10
+  role             = aws_iam_role.ui.arn
+  tags             = var.tags
+
+  environment {
+    variables = local.lambda_env
+  }
+}
+
 resource "aws_lambda_function" "thumbnail" {
   function_name    = "${var.project_name}-thumbnail-${var.environment}"
   filename         = data.archive_file.thumbnail.output_path
@@ -249,10 +298,37 @@ resource "aws_apigatewayv2_stage" "main" {
   tags        = var.tags
 }
 
-resource "aws_lambda_permission" "apigw" {
-  statement_id  = "AllowAPIGateway"
+resource "aws_apigatewayv2_integration" "ui" {
+  api_id                 = aws_apigatewayv2_api.main.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.ui.invoke_arn
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_route" "ui" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "GET /ui"
+  target    = "integrations/${aws_apigatewayv2_integration.ui.id}"
+}
+
+resource "aws_apigatewayv2_route" "job_status" {
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = "GET /job/{id}"
+  target    = "integrations/${aws_apigatewayv2_integration.ui.id}"
+}
+
+resource "aws_lambda_permission" "apigw_presign" {
+  statement_id  = "AllowAPIGatewayPresign"
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.presign.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
+}
+
+resource "aws_lambda_permission" "apigw_ui" {
+  statement_id  = "AllowAPIGatewayUI"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.ui.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }
