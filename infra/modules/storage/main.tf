@@ -27,7 +27,7 @@ resource "aws_s3_bucket_cors_configuration" "raw" {
 
   cors_rule {
     allowed_headers = ["*"]
-    allowed_methods = ["PUT"]
+    allowed_methods = ["POST"]
     allowed_origins = ["*"]
     max_age_seconds = 3600
   }

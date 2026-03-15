@@ -25,18 +25,18 @@ function Pipeline({ status }) {
   const failed = status === "FAILED";
 
   return (
-    <div className="flex items-center gap-0 mt-3">
-      {STEPS.map((step, i) => {
-        const completed = current > i;
-        const active = current === i && !failed;
-        const isFailed = failed && current === i;
+    <div className="mt-3">
+      <div className="flex items-center">
+        {STEPS.map((step, i) => {
+          const completed = current > i;
+          const active = current === i && !failed;
+          const isFailed = failed && current === i;
 
-        return (
-          <div key={step} className="flex items-center">
-            {i > 0 && (
-              <div className={`w-6 h-0.5 ${completed ? "bg-indigo-500" : "bg-gray-700"}`} />
-            )}
-            <div className="flex flex-col items-center">
+          return (
+            <div key={step} className="flex items-center">
+              {i > 0 && (
+                <div className={`w-6 h-0.5 ${completed ? "bg-indigo-500" : "bg-gray-700"}`} />
+              )}
               <div
                 className={`w-3 h-3 rounded-full flex items-center justify-center text-[8px] ${
                   isFailed
@@ -50,15 +50,28 @@ function Pipeline({ status }) {
               >
                 {isFailed && <span className="text-white font-bold">×</span>}
               </div>
-              <span className={`text-[10px] mt-1 ${
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex items-center mt-1">
+        {STEPS.map((step, i) => {
+          const completed = current > i;
+          const active = current === i && !failed;
+          const isFailed = failed && current === i;
+
+          return (
+            <div key={step} className="flex items-center">
+              {i > 0 && <div className="w-6" />}
+              <span className={`w-3 text-center text-[10px] ${
                 isFailed ? "text-red-400" : completed || active ? "text-gray-300" : "text-gray-600"
               }`}>
                 {STEP_LABELS[i]}
               </span>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
