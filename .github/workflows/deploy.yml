@@ -32,7 +32,4 @@ jobs:
         working-directory: infra
         run: |
           terraform init
-          terraform apply -auto-approve \
-            -var="vpc_id=${{ secrets.VPC_ID }}" \
-            -var='subnet_ids=${{ secrets.SUBNET_IDS }}' \
-            -var='security_group_ids=${{ secrets.SECURITY_GROUP_IDS }}'
+          terraform apply -auto-approve

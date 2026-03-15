@@ -6,6 +6,14 @@ locals {
   }
 }
 
+module "networking" {
+  source = "./modules/networking"
+
+  project_name = var.project_name
+  environment  = var.environment
+  tags         = local.tags
+}
+
 module "storage" {
   source = "./modules/storage"
 
@@ -47,9 +55,9 @@ module "ecs" {
   environment           = var.environment
   tags                  = local.tags
   region                = var.region
-  vpc_id                = var.vpc_id
-  subnet_ids            = var.subnet_ids
-  security_group_ids    = var.security_group_ids
+  vpc_id                = module.networking.vpc_id
+  subnet_ids            = module.networking.private_subnet_ids
+  security_group_ids    = module.networking.ecs_security_group_ids
   raw_bucket_arn        = module.storage.raw_bucket_arn
   raw_bucket_name       = module.storage.raw_bucket_name
   processed_bucket_arn  = module.storage.processed_bucket_arn
@@ -72,6 +80,6 @@ module "orchestration" {
   ecs_task_definition_arn    = module.ecs.task_definition_arn
   ecs_task_role_arn          = module.ecs.task_role_arn
   ecs_task_execution_role_arn = module.ecs.task_execution_role_arn
-  subnet_ids                 = var.subnet_ids
-  security_group_ids         = var.security_group_ids
+  subnet_ids                 = module.networking.private_subnet_ids
+  security_group_ids         = module.networking.ecs_security_group_ids
 }
