@@ -286,6 +286,13 @@ resource "aws_apigatewayv2_api" "main" {
   name          = "${var.project_name}-api-${var.environment}"
   protocol_type = "HTTP"
   tags          = var.tags
+
+  cors_configuration {
+    allow_origins = ["*"]
+    allow_methods = ["GET", "POST", "DELETE", "OPTIONS"]
+    allow_headers = ["Content-Type"]
+    max_age       = 3600
+  }
 }
 
 resource "aws_apigatewayv2_integration" "presign" {
