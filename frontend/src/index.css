@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --color-surface: #131a2e;
-  --color-surface-hover: #1a2340;
+  --color-surface: #111;
+  --color-surface-hover: #1a1a1a;
 
   --animate-pulse-glow: pulse-glow 2s ease-in-out infinite;
   --animate-slide-in-right: slide-in-right 0.3s ease-out;
@@ -10,8 +10,8 @@
   --animate-fade-in: fade-in 0.2s ease-out;
 
   @keyframes pulse-glow {
-    0%, 100% { opacity: 1; box-shadow: 0 0 4px var(--color-indigo-400); }
-    50% { opacity: 0.6; box-shadow: 0 0 12px var(--color-indigo-400); }
+    0%, 100% { opacity: 1; box-shadow: 0 0 4px white; }
+    50% { opacity: 0.6; box-shadow: 0 0 12px white; }
   }
 
   @keyframes slide-in-right {

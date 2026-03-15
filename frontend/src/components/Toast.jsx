@@ -16,26 +16,14 @@ const icons = {
   ),
 };
 
-const borderColors = {
-  success: "border-l-green-500",
-  error: "border-l-red-500",
-  info: "border-l-blue-500",
-};
-
-const textColors = {
-  success: "text-green-400",
-  error: "text-red-400",
-  info: "text-blue-400",
-};
-
 export default function Toast({ toast, onDismiss }) {
   return (
     <div
-      className={`flex items-center gap-2 bg-surface border border-gray-700 border-l-4 ${borderColors[toast.type]} rounded-lg px-3 py-2 shadow-lg min-w-64 ${toast.exiting ? "animate-slide-out-right" : "animate-slide-in-right"}`}
+      className={`flex items-center gap-2 bg-[#111] border border-white/10 rounded-sm px-3 py-2 shadow-lg min-w-64 ${toast.exiting ? "animate-slide-out-right" : "animate-slide-in-right"}`}
     >
-      <span className={textColors[toast.type]}>{icons[toast.type]}</span>
-      <span className="text-sm text-gray-200 flex-1">{toast.message}</span>
-      <button onClick={onDismiss} className="text-gray-500 hover:text-gray-300 text-sm ml-2">&times;</button>
+      <span className="text-white">{icons[toast.type]}</span>
+      <span className="text-sm text-white/80 flex-1">{toast.message}</span>
+      <button onClick={onDismiss} className="text-white/30 hover:text-white text-sm ml-2">&times;</button>
     </div>
   );
 }

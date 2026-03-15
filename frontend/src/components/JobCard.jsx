@@ -35,20 +35,20 @@ function Pipeline({ status }) {
           return (
             <div key={step} className="flex items-center">
               {i > 0 && (
-                <div className={`w-6 h-0.5 ${completed ? "bg-indigo-500" : "bg-gray-700"}`} />
+                <div className={`w-6 h-0.5 ${completed ? "bg-white/40" : "bg-white/10"}`} />
               )}
               <div
                 className={`w-3 h-3 rounded-full flex items-center justify-center text-[8px] ${
                   isFailed
-                    ? "bg-red-500"
+                    ? "bg-white"
                     : completed
-                    ? "bg-indigo-500"
+                    ? "bg-white"
                     : active
-                    ? "bg-indigo-500 animate-pulse-glow"
-                    : "bg-gray-700"
+                    ? "bg-white animate-pulse-glow"
+                    : "bg-white/20"
                 }`}
               >
-                {isFailed && <span className="text-white font-bold">×</span>}
+                {isFailed && <span className="text-black font-bold">×</span>}
               </div>
             </div>
           );
@@ -64,7 +64,7 @@ function Pipeline({ status }) {
             <div key={step} className="flex items-center">
               {i > 0 && <div className="w-6" />}
               <span className={`w-3 text-center text-[10px] ${
-                isFailed ? "text-red-400" : completed || active ? "text-gray-300" : "text-gray-600"
+                isFailed ? "text-white" : completed || active ? "text-white/70" : "text-white/30"
               }`}>
                 {STEP_LABELS[i]}
               </span>
@@ -100,27 +100,27 @@ export default function JobCard({ job, onRefresh, addToast }) {
 
   return (
     <div
-      className="bg-surface hover:bg-surface-hover rounded-xl p-4 cursor-pointer transition-colors"
+      className="bg-[#111] hover:bg-[#1a1a1a] border border-white/10 rounded-sm p-4 cursor-pointer transition-colors"
       onClick={() => setExpanded(!expanded)}
     >
       <div className="flex justify-between items-start">
         <div className="min-w-0 flex-1">
-          <div className="text-sm text-gray-200 truncate">{name}</div>
-          <div className="text-xs text-gray-500 font-mono mt-0.5">{job.jobId}</div>
+          <div className="text-sm text-white truncate">{name}</div>
+          <div className="text-xs text-white/40 font-mono mt-0.5">{job.jobId}</div>
         </div>
         <div className="flex items-center gap-2 shrink-0 ml-3">
           <button
             onClick={handleDelete}
-            className={`text-xs px-2 py-0.5 rounded border transition-all ${
+            className={`text-xs px-2 py-0.5 rounded-sm border transition-all ${
               confirmDelete
-                ? "border-red-500 text-red-400 bg-red-500/10"
-                : "border-gray-700 text-gray-500 hover:border-red-500 hover:text-red-400"
+                ? "border-white text-white bg-white/10"
+                : "border-white/20 text-white/40 hover:border-white hover:text-white"
             }`}
           >
             {confirmDelete ? "Delete?" : "×"}
           </button>
           <svg
-            className={`w-4 h-4 text-gray-500 transition-transform ${expanded ? "rotate-180" : ""}`}
+            className={`w-4 h-4 text-white/40 transition-transform ${expanded ? "rotate-180" : ""}`}
             fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
@@ -129,13 +129,13 @@ export default function JobCard({ job, onRefresh, addToast }) {
       </div>
 
       <div className="flex items-center justify-between mt-1">
-        <span className="text-xs text-gray-600">{relativeTime(job.createdAt)}</span>
+        <span className="text-xs text-white/40">{relativeTime(job.createdAt)}</span>
       </div>
 
       <Pipeline status={job.status} />
 
       {job.failureReason && (
-        <div className="mt-3 text-xs text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+        <div className="mt-3 text-xs text-white/60 bg-white/5 border border-white/20 rounded-sm px-3 py-2">
           {job.failureReason}
         </div>
       )}
@@ -146,7 +146,7 @@ export default function JobCard({ job, onRefresh, addToast }) {
       >
         <div className="overflow-hidden">
           {expanded && (
-            <div className="pt-4 mt-3 border-t border-gray-800">
+            <div className="pt-4 mt-3 border-t border-white/10">
               <JobOutputs jobId={job.jobId} />
             </div>
           )}
