@@ -29,45 +29,43 @@ export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
       }
     }
 
-    async function fetchStatus() {
+    async function init() {
       try {
         const jobData = await getJob(jobId);
-        if (cancelled) return null;
+        if (cancelled) return;
         setJob(jobData);
-        return jobData.status;
+
+        const outputData = await getOutputs(jobId).catch(() => null);
+        if (cancelled) return;
+        if (outputData) {
+          outputsRef.current = outputData;
+          setOutputs(outputData);
+        }
+
+        if (!TERMINAL.includes(jobData.status)) {
+          intervalRef.current = setInterval(async () => {
+            try {
+              const fresh = await getJob(jobId);
+              if (cancelled) return;
+              setJob(fresh);
+              if (TERMINAL.includes(fresh.status)) {
+                stopPolling();
+                const out = await getOutputs(jobId).catch(() => null);
+                if (cancelled || outputsRef.current) return;
+                outputsRef.current = out;
+                setOutputs(out);
+              }
+            } catch { /* ignore */ }
+          }, 5000);
+        }
       } catch {
-        return null;
+        /* ignore */
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
-    async function fetchOutputs() {
-      if (outputsRef.current) return;
-      try {
-        const data = await getOutputs(jobId);
-        if (cancelled) return;
-        outputsRef.current = data;
-        setOutputs(data);
-      } catch {
-        /* ignore */
-      }
-    }
-
-    fetchStatus().then(async (status) => {
-      if (cancelled) return;
-      if (TERMINAL.includes(status)) {
-        fetchOutputs();
-        return;
-      }
-      intervalRef.current = setInterval(async () => {
-        const s = await fetchStatus();
-        if (TERMINAL.includes(s)) {
-          stopPolling();
-          fetchOutputs();
-        }
-      }, 5000);
-    });
+    init();
 
     return () => { cancelled = true; stopPolling(); };
   }, [jobId]);
