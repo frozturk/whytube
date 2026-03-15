@@ -32,9 +32,19 @@ jobs:
         run: |
           terraform init
           terraform apply -auto-approve
+      - name: Check media-processor changes
+        id: changes
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -q '^media-processor/'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: aws-actions/amazon-ecr-login@v2
+        if: steps.changes.outputs.changed == 'true'
         id: ecr
       - name: Build and push
+        if: steps.changes.outputs.changed == 'true'
         working-directory: media-processor
         run: |
           IMAGE=${{ steps.ecr.outputs.registry }}/awsvideo-media-processor-dev
