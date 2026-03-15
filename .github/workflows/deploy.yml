@@ -27,6 +27,11 @@ jobs:
           IMAGE=${{ steps.ecr.outputs.registry }}/awsvideo-media-processor-dev
           docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
           docker push $IMAGE --all-tags
+      - name: Install Lambda dependencies
+        run: |
+          cd lambdas/layers/sharp/nodejs
+          rm -rf node_modules
+          npm install --os=linux --cpu=x64
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform
         working-directory: infra
