@@ -56,7 +56,7 @@ module "ecs" {
   tags                  = local.tags
   region                = var.region
   vpc_id                = module.networking.vpc_id
-  subnet_ids            = module.networking.private_subnet_ids
+  subnet_ids            = module.networking.public_subnet_ids
   security_group_ids    = module.networking.ecs_security_group_ids
   raw_bucket_arn        = module.storage.raw_bucket_arn
   raw_bucket_name       = module.storage.raw_bucket_name
@@ -80,6 +80,6 @@ module "orchestration" {
   ecs_task_definition_arn    = module.ecs.task_definition_arn
   ecs_task_role_arn          = module.ecs.task_role_arn
   ecs_task_execution_role_arn = module.ecs.task_execution_role_arn
-  subnet_ids                 = module.networking.private_subnet_ids
+  subnet_ids                 = module.networking.public_subnet_ids
   security_group_ids         = module.networking.ecs_security_group_ids
 }
