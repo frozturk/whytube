@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import ThemeToggle from "./components/ThemeToggle";
 import Upload from "./components/Upload";
 import JobList from "./components/JobList";
@@ -8,9 +8,16 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState(null);
   const jobListRef = useRef();
 
-  function onUploadComplete() {
+  const onUploadComplete = useCallback(() => {
     jobListRef.current?.startPolling();
-  }
+  }, []);
+
+  const onDetailClose = useCallback(() => setSelectedJob(null), []);
+
+  const onDetailDeleted = useCallback(() => {
+    setSelectedJob(null);
+    jobListRef.current?.startPolling();
+  }, []);
 
   return (
     <div className="min-h-screen">
@@ -35,8 +42,8 @@ export default function App() {
             {selectedJob ? (
               <JobDetail
                 jobId={selectedJob}
-                onClose={() => setSelectedJob(null)}
-                onDeleted={() => { setSelectedJob(null); jobListRef.current?.startPolling(); }}
+                onClose={onDetailClose}
+                onDeleted={onDetailDeleted}
               />
             ) : (
               <div className="flex items-center justify-center h-64 rounded-2xl border border-dashed border-(--color-border) text-(--color-text-secondary) text-sm">

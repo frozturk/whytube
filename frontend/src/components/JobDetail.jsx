@@ -1,45 +1,47 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, memo } from "react";
 import { getJob, getOutputs, deleteJob } from "../api";
 import StatusBadge from "./StatusBadge";
 
-export default function JobDetail({ jobId, onClose, onDeleted }) {
+const TERMINAL = ["COMPLETED", "FAILED"];
+
+export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
   const [job, setJob] = useState(null);
   const [outputs, setOutputs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(0);
-  const doneRef = useRef(false);
+  const outputsLoaded = useRef(false);
   const intervalRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    doneRef.current = false;
+    outputsLoaded.current = false;
     setLoading(true);
     setJob(null);
     setOutputs(null);
     setSelectedVideo(0);
     setConfirmDelete(false);
 
-    async function load() {
-      if (doneRef.current) return;
+    function stopPolling() {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
+
+    async function poll() {
       try {
         const jobData = await getJob(jobId);
         if (cancelled) return;
         setJob(jobData);
 
-        const terminal = ["COMPLETED", "FAILED"].includes(jobData.status);
-
-        if (!doneRef.current) {
-          const outputData = await getOutputs(jobId).catch(() => null);
-          if (cancelled) return;
-          setOutputs(outputData);
-        }
-
-        if (terminal) {
-          doneRef.current = true;
-          if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-            intervalRef.current = null;
+        if (TERMINAL.includes(jobData.status)) {
+          stopPolling();
+          if (!outputsLoaded.current) {
+            const outputData = await getOutputs(jobId).catch(() => null);
+            if (cancelled) return;
+            outputsLoaded.current = true;
+            setOutputs(outputData);
           }
         }
       } catch {
@@ -49,12 +51,29 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
       }
     }
 
-    load();
-    intervalRef.current = setInterval(load, 5000);
-    return () => {
-      cancelled = true;
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    async function init() {
+      try {
+        const jobData = await getJob(jobId);
+        if (cancelled) return;
+        setJob(jobData);
+
+        if (TERMINAL.includes(jobData.status)) {
+          const outputData = await getOutputs(jobId).catch(() => null);
+          if (cancelled) return;
+          outputsLoaded.current = true;
+          setOutputs(outputData);
+        } else {
+          intervalRef.current = setInterval(poll, 5000);
+        }
+      } catch {
+        /* ignore */
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    init();
+    return () => { cancelled = true; stopPolling(); };
   }, [jobId]);
 
   async function handleDelete() {
@@ -189,4 +208,4 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
       </div>
     </div>
   );
-}
+});
