@@ -14,6 +14,21 @@ resource "aws_internet_gateway" "main" {
   tags   = merge(var.tags, { Name = "${var.project_name}-${var.environment}" })
 }
 
+moved {
+  from = aws_subnet.private
+  to   = aws_subnet.public
+}
+
+moved {
+  from = aws_route_table.private
+  to   = aws_route_table.public
+}
+
+moved {
+  from = aws_route_table_association.private
+  to   = aws_route_table_association.public
+}
+
 resource "aws_subnet" "public" {
   count                   = 2
   vpc_id                  = aws_vpc.main.id
