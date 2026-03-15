@@ -151,10 +151,9 @@ locals {
           }
         }
         ResultSelector = {
-          "jobId.$"       = "$.Payload.jobId"
-          "sourceKey.$"   = "$.Payload.sourceKey"
-          "bucket.$"      = "$.Payload.bucket"
-          "contentType.$" = "$.Payload.contentType"
+          "jobId.$"     = "$.Payload.jobId"
+          "sourceKey.$" = "$.Payload.sourceKey"
+          "bucket.$"    = "$.Payload.bucket"
         }
         Retry = [
           {
@@ -170,19 +169,7 @@ locals {
             ResultPath  = "$.error"
           }
         ]
-        Next = "CheckFileType"
-      }
-
-      CheckFileType = {
-        Type = "Choice"
-        Choices = [
-          {
-            Variable      = "$.contentType"
-            StringMatches = "video/*"
-            Next          = "Transcode"
-          }
-        ]
-        Default = "GenerateThumbnail"
+        Next = "Transcode"
       }
 
       Transcode = {
@@ -221,26 +208,29 @@ locals {
             ResultPath  = "$.error"
           }
         ]
-        Next = "GenerateThumbnail"
+        ResultSelector = {
+          "jobId.$"    = "$.jobId"
+          "frameKey.$" = "$.frameKey"
+        }
+        ResultPath = "$.transcode"
+        Next       = "GenerateThumbnails"
       }
 
-      GenerateThumbnail = {
+      GenerateThumbnails = {
         Type     = "Task"
         Resource = "arn:aws:states:::lambda:invoke"
         Parameters = {
           FunctionName = var.thumbnail_lambda_arn
           Payload = {
-            "jobId.$"       = "$.jobId"
-            "sourceKey.$"   = "$.sourceKey"
-            "bucket.$"      = "$.bucket"
-            "contentType.$" = "$.contentType"
+            "jobId.$"    = "$.transcode.jobId"
+            "frameKey.$" = "$.transcode.frameKey"
           }
         }
         ResultPath = "$.thumbnailResult"
         Retry = [
           {
             ErrorEquals     = ["States.TaskFailed"]
-            IntervalSeconds = 30
+            IntervalSeconds = 10
             MaxAttempts     = 2
           }
         ]

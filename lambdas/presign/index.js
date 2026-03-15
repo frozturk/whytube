@@ -19,6 +19,14 @@ exports.handler = async (event) => {
     };
   }
 
+  if (!contentType.startsWith("video/")) {
+    return {
+      statusCode: 400,
+      headers: corsHeaders(),
+      body: JSON.stringify({ error: "only video uploads are supported" }),
+    };
+  }
+
   const jobId = randomUUID();
   const sourceKey = `${jobId}/${filename}`;
   const now = new Date();

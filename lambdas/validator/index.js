@@ -9,7 +9,7 @@ const s3 = new S3Client({ region: process.env.REGION });
 const dynamo = new DynamoDBClient({ region: process.env.REGION });
 
 const MAX_SIZE = 500 * 1024 * 1024;
-const ALLOWED_PREFIXES = ["image/", "video/"];
+const ALLOWED_PREFIXES = ["video/"];
 
 exports.handler = async (event) => {
   const { bucket, sourceKey } = event;

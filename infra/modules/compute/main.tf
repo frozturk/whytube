@@ -141,27 +141,12 @@ resource "aws_iam_role_policy" "thumbnail" {
       {
         Effect   = "Allow"
         Action   = ["s3:GetObject"]
-        Resource = "${var.raw_bucket_arn}/*"
+        Resource = "${var.processed_bucket_arn}/*"
       },
       {
         Effect   = "Allow"
         Action   = ["s3:PutObject"]
         Resource = "${var.processed_bucket_arn}/*"
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["dynamodb:UpdateItem"]
-        Resource = var.jobs_table_arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes"]
-        Resource = var.processing_queue_arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["sns:Publish"]
-        Resource = var.sns_topic_arn
       }
     ]
   })

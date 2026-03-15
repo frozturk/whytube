@@ -78,14 +78,29 @@ async function transcode() {
   return outputs;
 }
 
+async function extractFrame() {
+  const outputPath = "/tmp/frame.jpg";
+  await execFileAsync("ffmpeg", [
+    "-i", "/tmp/input",
+    "-ss", "1",
+    "-vframes", "1",
+    "-q:v", "2",
+    "-y", outputPath,
+  ]);
+  const key = `${JOB_ID}/frame.jpg`;
+  await upload(key, outputPath, "image/jpeg");
+  return key;
+}
+
 async function main() {
   await updateStatus("PROCESSING");
   await downloadSource();
-  const outputs = await transcode();
+  const videoOutputs = await transcode();
+  const frameKey = await extractFrame();
 
   await sfn.send(new SendTaskSuccessCommand({
     taskToken: TASK_TOKEN,
-    output: JSON.stringify({ jobId: JOB_ID, outputs }),
+    output: JSON.stringify({ jobId: JOB_ID, outputs: videoOutputs, frameKey }),
   }));
 }
 

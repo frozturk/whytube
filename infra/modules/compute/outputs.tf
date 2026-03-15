@@ -10,10 +10,6 @@ output "validator_function_name" {
   value = aws_lambda_function.validator.function_name
 }
 
-output "thumbnail_function_name" {
-  value = aws_lambda_function.thumbnail.function_name
-}
-
 output "thumbnail_lambda_arn" {
   value = aws_lambda_function.thumbnail.arn
 }
