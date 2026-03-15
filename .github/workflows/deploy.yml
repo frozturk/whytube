@@ -1,0 +1,38 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+
+env:
+  AWS_REGION: eu-central-1
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: eu-central-1
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and push
+        working-directory: media-processor
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/awsvideo-media-processor-dev
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE --all-tags
+      - uses: hashicorp/setup-terraform@v3
+      - name: Terraform
+        working-directory: infra
+        run: |
+          terraform init
+          terraform apply -auto-approve \
+            -var="vpc_id=${{ secrets.VPC_ID }}" \
+            -var='subnet_ids=${{ secrets.SUBNET_IDS }}' \
+            -var='security_group_ids=${{ secrets.SECURITY_GROUP_IDS }}'

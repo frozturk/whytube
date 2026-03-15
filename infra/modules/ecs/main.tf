@@ -100,7 +100,7 @@ resource "aws_ecs_task_definition" "media_processor" {
   container_definitions = jsonencode([
     {
       name      = "media-processor"
-      image     = var.container_image
+      image     = "${aws_ecr_repository.media_processor.repository_url}:latest"
       essential = true
       environment = [
         { name = "OUTPUT_BUCKET", value = var.processed_bucket_name },

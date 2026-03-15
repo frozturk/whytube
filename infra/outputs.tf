@@ -29,3 +29,7 @@ output "state_machine_arn" {
 output "ecs_cluster_arn" {
   value = module.ecs.cluster_arn
 }
+
+output "ecr_repository_url" {
+  value = module.ecs.ecr_repository_url
+}

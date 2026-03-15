@@ -47,7 +47,6 @@ module "ecs" {
   environment           = var.environment
   tags                  = local.tags
   region                = var.region
-  container_image       = var.container_image
   vpc_id                = var.vpc_id
   subnet_ids            = var.subnet_ids
   security_group_ids    = var.security_group_ids

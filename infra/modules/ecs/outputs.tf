@@ -13,3 +13,7 @@ output "task_execution_role_arn" {
 output "task_role_arn" {
   value = aws_iam_role.task.arn
 }
+
+output "ecr_repository_url" {
+  value = aws_ecr_repository.media_processor.repository_url
+}

@@ -13,10 +13,6 @@ variable "environment" {
   default = "dev"
 }
 
-variable "container_image" {
-  type = string
-}
-
 variable "vpc_id" {
   type = string
 }

@@ -14,10 +14,6 @@ variable "region" {
   type = string
 }
 
-variable "container_image" {
-  type = string
-}
-
 variable "vpc_id" {
   type = string
 }
