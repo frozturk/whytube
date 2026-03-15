@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { getUploadUrl } from "../api";
+import { getPresignedPost } from "../api";
 
 export default function UploadArea({ onUploaded }) {
   const [dragover, setDragover] = useState(false);
@@ -10,12 +10,15 @@ export default function UploadArea({ onUploaded }) {
       alert("Only video files");
       return;
     }
-    const { uploadUrl } = await getUploadUrl(file.name, file.type);
-    await fetch(uploadUrl, {
-      method: "PUT",
-      body: file,
-      headers: { "Content-Type": file.type },
-    });
+    if (file.size > 50 * 1024 * 1024) {
+      alert("File too large (max 50 MB)");
+      return;
+    }
+    const { url, fields } = await getPresignedPost(file.name, file.type);
+    const form = new FormData();
+    Object.entries(fields).forEach(([k, v]) => form.append(k, v));
+    form.append("file", file);
+    await fetch(url, { method: "POST", body: form });
     onUploaded();
   }
 
@@ -28,7 +31,7 @@ export default function UploadArea({ onUploaded }) {
       onDrop={(e) => { e.preventDefault(); setDragover(false); upload(e.dataTransfer.files[0]); }}
     >
       <div>Drop a video file or click to select</div>
-      <p>Supported: video/*</p>
+      <p>Supported: video/* (max 50 MB)</p>
       <input
         ref={inputRef}
         type="file"

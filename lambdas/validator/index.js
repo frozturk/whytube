@@ -6,7 +6,7 @@ const {
 
 const s3 = new S3Client({ region: process.env.REGION });
 
-const MAX_SIZE = 500 * 1024 * 1024;
+const MAX_SIZE = 50 * 1024 * 1024;
 const ALLOWED_PREFIXES = ["video/"];
 
 exports.handler = async (event) => {

@@ -10,5 +10,5 @@ export const getJobs = () => request("/jobs");
 export const getJob = (id) => request(`/job/${id}`);
 export const getOutputs = (id) => request(`/job/${id}/outputs`);
 export const deleteJob = (id) => request(`/job/${id}`, { method: "DELETE" });
-export const getUploadUrl = (filename, contentType) =>
+export const getPresignedPost = (filename, contentType) =>
   request(`/upload-url?filename=${encodeURIComponent(filename)}&content_type=${encodeURIComponent(contentType)}`);

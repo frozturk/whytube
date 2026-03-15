@@ -1,10 +1,12 @@
-const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
-const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+const { S3Client } = require("@aws-sdk/client-s3");
+const { createPresignedPost } = require("@aws-sdk/s3-presigned-post");
 const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb");
 const { randomUUID } = require("crypto");
 
 const s3 = new S3Client({ region: process.env.REGION });
 const dynamo = new DynamoDBClient({ region: process.env.REGION });
+
+const MAX_SIZE = 50 * 1024 * 1024;
 
 exports.handler = async (event) => {
   const params = event.queryStringParameters || {};
@@ -32,13 +34,16 @@ exports.handler = async (event) => {
   const now = new Date();
   const expiresAt = Math.floor(now.getTime() / 1000) + 7 * 24 * 60 * 60;
 
-  const command = new PutObjectCommand({
+  const { url, fields } = await createPresignedPost(s3, {
     Bucket: process.env.RAW_BUCKET,
     Key: sourceKey,
-    ContentType: contentType,
+    Conditions: [
+      ["content-length-range", 0, MAX_SIZE],
+      ["starts-with", "$Content-Type", "video/"],
+    ],
+    Fields: { "Content-Type": contentType },
+    Expires: 600,
   });
-
-  const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 600 });
 
   await dynamo.send(
     new PutItemCommand({
@@ -56,7 +61,7 @@ exports.handler = async (event) => {
   return {
     statusCode: 200,
     headers: corsHeaders(),
-    body: JSON.stringify({ uploadUrl, jobId }),
+    body: JSON.stringify({ url, fields, jobId }),
   };
 };
 

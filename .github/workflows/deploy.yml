@@ -24,7 +24,9 @@ jobs:
           cd lambdas/layers/sharp/nodejs
           rm -rf node_modules
           npm install --os=linux --cpu=x64
-          cd ../../../ui
+          cd ../../../presign
+          npm ci
+          cd ../ui
           npm ci
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform
