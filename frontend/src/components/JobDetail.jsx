@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, memo } from "react";
+import { useState, useEffect, useRef, memo, useCallback } from "react";
 import { getJob, getOutputs, deleteJob } from "../api";
 import StatusBadge from "./StatusBadge";
 
@@ -10,12 +10,12 @@ export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(0);
-  const outputsLoaded = useRef(false);
+  const outputsRef = useRef(null);
   const intervalRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    outputsLoaded.current = false;
+    outputsRef.current = null;
     setLoading(true);
     setJob(null);
     setOutputs(null);
@@ -29,20 +29,23 @@ export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
       }
     }
 
-    async function poll() {
+    async function load() {
       try {
-        const jobData = await getJob(jobId);
+        const [jobData, outputData] = await Promise.all([
+          getJob(jobId),
+          getOutputs(jobId).catch(() => null),
+        ]);
         if (cancelled) return;
+
         setJob(jobData);
+
+        if (!outputsRef.current && outputData) {
+          outputsRef.current = outputData;
+          setOutputs(outputData);
+        }
 
         if (TERMINAL.includes(jobData.status)) {
           stopPolling();
-          if (!outputsLoaded.current) {
-            const outputData = await getOutputs(jobId).catch(() => null);
-            if (cancelled) return;
-            outputsLoaded.current = true;
-            setOutputs(outputData);
-          }
         }
       } catch {
         /* ignore */
@@ -51,35 +54,16 @@ export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
       }
     }
 
-    async function init() {
-      try {
-        const jobData = await getJob(jobId);
-        if (cancelled) return;
-        setJob(jobData);
+    load();
+    intervalRef.current = setInterval(load, 5000);
 
-        if (TERMINAL.includes(jobData.status)) {
-          const outputData = await getOutputs(jobId).catch(() => null);
-          if (cancelled) return;
-          outputsLoaded.current = true;
-          setOutputs(outputData);
-        } else {
-          intervalRef.current = setInterval(poll, 5000);
-        }
-      } catch {
-        /* ignore */
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    init();
     return () => { cancelled = true; stopPolling(); };
   }, [jobId]);
 
-  async function handleDelete() {
+  const handleDelete = useCallback(async () => {
     await deleteJob(jobId);
     onDeleted?.();
-  }
+  }, [jobId, onDeleted]);
 
   if (loading) {
     return <div className="h-64 rounded-2xl bg-(--color-surface-card) animate-pulse backdrop-blur-sm border border-(--color-border)" />;
