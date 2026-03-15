@@ -1,0 +1,169 @@
+import { useState, useEffect } from "react";
+import { getJob, getOutputs, deleteJob } from "../api";
+import StatusBadge from "./StatusBadge";
+
+export default function JobDetail({ jobId, onBack }) {
+  const [job, setJob] = useState(null);
+  const [outputs, setOutputs] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selectedVideo, setSelectedVideo] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const [jobData, outputData] = await Promise.all([
+          getJob(jobId),
+          getOutputs(jobId).catch(() => null),
+        ]);
+        if (cancelled) return;
+        setJob(jobData);
+        setOutputs(outputData);
+      } catch {
+        /* ignore */
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    load();
+    const interval = setInterval(load, 5000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [jobId]);
+
+  async function handleDelete() {
+    await deleteJob(jobId);
+    onBack();
+  }
+
+  if (loading) {
+    return <div className="h-64 rounded-2xl bg-(--color-surface-card) animate-pulse backdrop-blur-sm border border-(--color-border)" />;
+  }
+
+  if (!job) {
+    return <p className="text-center text-(--color-text-secondary) py-12">Job not found.</p>;
+  }
+
+  const videos = outputs?.videos || [];
+  const thumbnails = outputs?.thumbnails || [];
+  const frame = outputs?.frame;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <button
+          onClick={onBack}
+          className="p-2 rounded-lg bg-(--color-surface-alt) hover:bg-(--color-border) cursor-pointer"
+        >
+          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+        <h2 className="text-xl font-bold flex-1 truncate">{job.sourceKey?.split("/").pop() || job.jobId}</h2>
+        <StatusBadge status={job.status} />
+      </div>
+
+      <div className="rounded-2xl bg-(--color-surface-card) backdrop-blur-sm border border-(--color-border) p-5 space-y-3">
+        <div className="grid grid-cols-2 gap-4 text-sm">
+          <div>
+            <p className="text-(--color-text-secondary)">Job ID</p>
+            <p className="font-mono text-xs mt-1 truncate">{job.jobId}</p>
+          </div>
+          <div>
+            <p className="text-(--color-text-secondary)">Status</p>
+            <p className="mt-1">{job.status}</p>
+          </div>
+          <div>
+            <p className="text-(--color-text-secondary)">Created</p>
+            <p className="mt-1">{new Date(job.createdAt).toLocaleString()}</p>
+          </div>
+          <div>
+            <p className="text-(--color-text-secondary)">Updated</p>
+            <p className="mt-1">{new Date(job.updatedAt).toLocaleString()}</p>
+          </div>
+        </div>
+        {job.failureReason && (
+          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+            <p className="text-sm text-red-400">{job.failureReason}</p>
+          </div>
+        )}
+      </div>
+
+      {videos.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="font-semibold">Videos</h3>
+          {videos.length > 1 && (
+            <div className="flex gap-2 flex-wrap">
+              {videos.map((v, i) => (
+                <button
+                  key={v.key}
+                  onClick={() => setSelectedVideo(i)}
+                  className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-all ${
+                    selectedVideo === i
+                      ? "bg-gradient-to-r from-violet-500 to-indigo-500 text-white"
+                      : "bg-(--color-surface-alt) hover:bg-(--color-border)"
+                  }`}
+                >
+                  {v.key.split("/").pop()}
+                </button>
+              ))}
+            </div>
+          )}
+          <video
+            key={videos[selectedVideo]?.url}
+            src={videos[selectedVideo]?.url}
+            controls
+            className="w-full rounded-2xl bg-black"
+          />
+        </div>
+      )}
+
+      {frame && (
+        <div className="space-y-3">
+          <h3 className="font-semibold">Frame Preview</h3>
+          <img src={frame.url} alt="Frame" className="w-full max-w-md rounded-2xl" />
+        </div>
+      )}
+
+      {thumbnails.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="font-semibold">Thumbnails</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {thumbnails.map((t) => (
+              <img key={t.key} src={t.url} alt="Thumbnail" className="rounded-xl w-full" />
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="pt-4 border-t border-(--color-border)">
+        {confirmDelete ? (
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-(--color-text-secondary)">Are you sure?</span>
+            <button
+              onClick={handleDelete}
+              className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 cursor-pointer"
+            >
+              Delete
+            </button>
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className="px-4 py-2 rounded-lg bg-(--color-surface-alt) text-sm hover:bg-(--color-border) cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setConfirmDelete(true)}
+            className="px-4 py-2 rounded-lg bg-red-500/10 text-red-400 text-sm font-medium hover:bg-red-500/20 cursor-pointer"
+          >
+            Delete Job
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
