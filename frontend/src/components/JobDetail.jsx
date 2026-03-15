@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getJob, getOutputs, deleteJob } from "../api";
 import StatusBadge from "./StatusBadge";
 
@@ -8,6 +8,7 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(0);
+  const jobRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,6 +26,7 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
         ]);
         if (cancelled) return;
         setJob(jobData);
+        jobRef.current = jobData.status;
         setOutputs(outputData);
       } catch {
         /* ignore */
@@ -34,7 +36,10 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
     }
 
     load();
-    const interval = setInterval(load, 5000);
+    const interval = setInterval(() => {
+      if (["COMPLETED", "FAILED"].includes(jobRef.current)) return;
+      load();
+    }, 5000);
     return () => { cancelled = true; clearInterval(interval); };
   }, [jobId]);
 
@@ -117,7 +122,6 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
             </div>
           )}
           <video
-            key={videos[selectedVideo]?.url}
             src={videos[selectedVideo]?.url}
             controls
             className="w-full rounded-2xl bg-black"
