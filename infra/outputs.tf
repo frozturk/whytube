@@ -33,3 +33,15 @@ output "ecs_cluster_arn" {
 output "ecr_repository_url" {
   value = module.ecs.ecr_repository_url
 }
+
+output "frontend_bucket_name" {
+  value = module.cdn.frontend_bucket_name
+}
+
+output "cloudfront_distribution_id" {
+  value = module.cdn.cloudfront_distribution_id
+}
+
+output "cloudfront_url" {
+  value = "https://${module.cdn.cloudfront_domain_name}"
+}

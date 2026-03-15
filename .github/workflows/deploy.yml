@@ -28,10 +28,26 @@ jobs:
           npm ci
       - uses: hashicorp/setup-terraform@v3
       - name: Terraform
+        id: tf
         working-directory: infra
         run: |
           terraform init
           terraform apply -auto-approve
+          echo "api_url=$(terraform output -raw api_gateway_url)" >> "$GITHUB_OUTPUT"
+          echo "frontend_bucket=$(terraform output -raw frontend_bucket_name)" >> "$GITHUB_OUTPUT"
+          echo "cf_distribution_id=$(terraform output -raw cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_API_URL=${{ steps.tf.outputs.api_url }} npm run build
+      - name: Deploy frontend
+        run: |
+          aws s3 sync frontend/dist s3://${{ steps.tf.outputs.frontend_bucket }} --delete
+          aws cloudfront create-invalidation --distribution-id ${{ steps.tf.outputs.cf_distribution_id }} --paths "/*"
       - name: Check media-processor changes
         id: changes
         run: |

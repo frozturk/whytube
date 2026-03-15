@@ -64,6 +64,14 @@ module "ecs" {
   processed_bucket_name = module.storage.processed_bucket_name
 }
 
+module "cdn" {
+  source = "./modules/cdn"
+
+  project_name = var.project_name
+  environment  = var.environment
+  tags         = local.tags
+}
+
 module "orchestration" {
   source = "./modules/orchestration"
 

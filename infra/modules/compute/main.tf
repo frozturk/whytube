@@ -315,12 +315,6 @@ resource "aws_apigatewayv2_integration" "ui" {
   payload_format_version = "2.0"
 }
 
-resource "aws_apigatewayv2_route" "ui" {
-  api_id    = aws_apigatewayv2_api.main.id
-  route_key = "GET /ui"
-  target    = "integrations/${aws_apigatewayv2_integration.ui.id}"
-}
-
 resource "aws_apigatewayv2_route" "jobs_list" {
   api_id    = aws_apigatewayv2_api.main.id
   route_key = "GET /jobs"
