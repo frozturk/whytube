@@ -17,3 +17,7 @@ output "processing_queue_url" {
 output "sns_topic_arn" {
   value = module.queuing.sns_topic_arn
 }
+
+output "api_gateway_url" {
+  value = module.compute.api_gateway_url
+}

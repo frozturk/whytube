@@ -1,0 +1,61 @@
+const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
+const { DynamoDBClient, PutItemCommand } = require("@aws-sdk/client-dynamodb");
+const { randomUUID } = require("crypto");
+
+const s3 = new S3Client({ region: process.env.REGION });
+const dynamo = new DynamoDBClient({ region: process.env.REGION });
+
+exports.handler = async (event) => {
+  const params = event.queryStringParameters || {};
+  const filename = params.filename;
+  const contentType = params.content_type;
+
+  if (!filename || !contentType) {
+    return {
+      statusCode: 400,
+      headers: corsHeaders(),
+      body: JSON.stringify({ error: "filename and content_type are required" }),
+    };
+  }
+
+  const jobId = randomUUID();
+  const sourceKey = `${jobId}/${filename}`;
+  const now = new Date();
+  const expiresAt = Math.floor(now.getTime() / 1000) + 7 * 24 * 60 * 60;
+
+  const command = new PutObjectCommand({
+    Bucket: process.env.RAW_BUCKET,
+    Key: sourceKey,
+    ContentType: contentType,
+  });
+
+  const uploadUrl = await getSignedUrl(s3, command, { expiresIn: 600 });
+
+  await dynamo.send(
+    new PutItemCommand({
+      TableName: process.env.JOBS_TABLE,
+      Item: {
+        job_id: { S: jobId },
+        status: { S: "PENDING" },
+        created_at: { S: now.toISOString() },
+        source_key: { S: sourceKey },
+        expires_at: { N: String(expiresAt) },
+      },
+    })
+  );
+
+  return {
+    statusCode: 200,
+    headers: corsHeaders(),
+    body: JSON.stringify({ uploadUrl, jobId }),
+  };
+};
+
+function corsHeaders() {
+  return {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET,OPTIONS",
+    "Content-Type": "application/json",
+  };
+}
