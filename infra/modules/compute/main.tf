@@ -126,11 +126,6 @@ resource "aws_iam_role_policy" "validator" {
         Effect   = "Allow"
         Action   = ["dynamodb:UpdateItem"]
         Resource = var.jobs_table_arn
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["sqs:SendMessage"]
-        Resource = var.processing_queue_arn
       }
     ]
   })
@@ -282,23 +277,9 @@ resource "aws_lambda_permission" "apigw" {
   source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }
 
-resource "aws_lambda_permission" "s3" {
-  statement_id  = "AllowS3"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.validator.function_name
-  principal     = "s3.amazonaws.com"
-  source_arn    = var.raw_bucket_arn
-}
-
 resource "aws_s3_bucket_notification" "raw" {
-  bucket = var.raw_bucket_name
-
-  lambda_function {
-    lambda_function_arn = aws_lambda_function.validator.arn
-    events              = ["s3:ObjectCreated:*"]
-  }
-
-  depends_on = [aws_lambda_permission.s3]
+  bucket      = var.raw_bucket_name
+  eventbridge = true
 }
 
 resource "aws_lambda_function" "update_status" {
@@ -317,8 +298,3 @@ resource "aws_lambda_function" "update_status" {
   }
 }
 
-resource "aws_lambda_event_source_mapping" "thumbnail" {
-  event_source_arn = var.processing_queue_arn
-  function_name    = aws_lambda_function.thumbnail.arn
-  batch_size       = 1
-}

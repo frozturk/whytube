@@ -30,7 +30,7 @@ resource "aws_iam_role_policy" "sfn" {
       {
         Effect   = "Allow"
         Action   = ["lambda:InvokeFunction"]
-        Resource = [var.thumbnail_lambda_arn, var.update_status_lambda_arn]
+        Resource = [var.validator_lambda_arn, var.thumbnail_lambda_arn, var.update_status_lambda_arn]
       },
       {
         Effect   = "Allow"
@@ -65,6 +65,69 @@ resource "aws_iam_role_policy" "sfn" {
   })
 }
 
+data "aws_iam_policy_document" "eventbridge_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["events.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "eventbridge" {
+  name               = "${var.project_name}-eb-sfn-${var.environment}"
+  assume_role_policy = data.aws_iam_policy_document.eventbridge_assume.json
+  tags               = var.tags
+}
+
+resource "aws_iam_role_policy" "eventbridge" {
+  name = "${var.project_name}-eb-sfn-${var.environment}"
+  role = aws_iam_role.eventbridge.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["states:StartExecution"]
+        Resource = aws_sfn_state_machine.media_workflow.arn
+      }
+    ]
+  })
+}
+
+resource "aws_cloudwatch_event_rule" "s3_upload" {
+  name = "${var.project_name}-s3-upload-${var.environment}"
+  tags = var.tags
+
+  event_pattern = jsonencode({
+    source      = ["aws.s3"]
+    detail-type = ["Object Created"]
+    detail = {
+      bucket = {
+        name = [var.raw_bucket_name]
+      }
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "sfn" {
+  rule     = aws_cloudwatch_event_rule.s3_upload.name
+  arn      = aws_sfn_state_machine.media_workflow.arn
+  role_arn = aws_iam_role.eventbridge.arn
+
+  input_transformer {
+    input_paths = {
+      bucket = "$.detail.bucket.name"
+      key    = "$.detail.object.key"
+    }
+    input_template = <<-EOF
+      {"bucket": <bucket>, "sourceKey": <key>}
+    EOF
+  }
+}
+
 locals {
   ecs_network_config = {
     AwsvpcConfiguration = {
@@ -74,76 +137,55 @@ locals {
     }
   }
 
-  ecs_base_overrides = {
-    ContainerOverrides = [
-      {
-        Name = "media-processor"
-        Environment = [
-          { Name = "TASK_TOKEN", "Value.$" = "$$.Task.Token" },
-          { Name = "JOB_ID", "Value.$" = "$.jobId" },
-          { Name = "SOURCE_KEY", "Value.$" = "$.sourceKey" },
-          { Name = "SOURCE_BUCKET", "Value.$" = "$.bucket" },
-        ]
-      }
-    ]
-  }
-
   state_machine_definition = {
-    StartAt = "CheckFileType"
+    StartAt = "Validate"
     States = {
-      CheckFileType = {
-        Type = "Choice"
-        Choices = [
-          {
-            Variable     = "$.contentType"
-            StringMatches = "video/*"
-            Next         = "GoToTranscode"
-          }
-        ]
-        Default = "GoToResize"
-      }
-
-      GoToTranscode = {
+      Validate = {
         Type     = "Task"
-        Resource = "arn:aws:states:::ecs:runTask.waitForTaskToken"
+        Resource = "arn:aws:states:::lambda:invoke"
         Parameters = {
-          Cluster        = var.ecs_cluster_arn
-          TaskDefinition = var.ecs_task_definition_arn
-          LaunchType     = "FARGATE"
-          NetworkConfiguration = local.ecs_network_config
-          Overrides = {
-            ContainerOverrides = [
-              {
-                Name = "media-processor"
-                Environment = [
-                  { Name = "TASK_TOKEN", "Value.$" = "$$.Task.Token" },
-                  { Name = "JOB_ID", "Value.$" = "$.jobId" },
-                  { Name = "SOURCE_KEY", "Value.$" = "$.sourceKey" },
-                  { Name = "SOURCE_BUCKET", "Value.$" = "$.bucket" },
-                  { Name = "OPERATION", Value = "transcode" },
-                ]
-              }
-            ]
+          FunctionName = var.validator_lambda_arn
+          Payload = {
+            "bucket.$"    = "$.bucket"
+            "sourceKey.$" = "$.sourceKey"
           }
+        }
+        ResultSelector = {
+          "jobId.$"       = "$.Payload.jobId"
+          "sourceKey.$"   = "$.Payload.sourceKey"
+          "bucket.$"      = "$.Payload.bucket"
+          "contentType.$" = "$.Payload.contentType"
         }
         Retry = [
           {
-            ErrorEquals    = ["States.TaskFailed"]
-            IntervalSeconds = 30
-            MaxAttempts    = 2
+            ErrorEquals     = ["States.TaskFailed"]
+            IntervalSeconds = 5
+            MaxAttempts     = 1
           }
         ]
         Catch = [
           {
             ErrorEquals = ["States.ALL"]
-            Next        = "JobFailed"
+            Next        = "FailState"
             ResultPath  = "$.error"
           }
         ]
-        Next = "GenerateThumbnail"
+        Next = "CheckFileType"
       }
 
-      GoToResize = {
+      CheckFileType = {
+        Type = "Choice"
+        Choices = [
+          {
+            Variable      = "$.contentType"
+            StringMatches = "video/*"
+            Next          = "Transcode"
+          }
+        ]
+        Default = "GenerateThumbnail"
+      }
+
+      Transcode = {
         Type     = "Task"
         Resource = "arn:aws:states:::ecs:runTask.waitForTaskToken"
         Parameters = {
@@ -160,7 +202,6 @@ locals {
                   { Name = "JOB_ID", "Value.$" = "$.jobId" },
                   { Name = "SOURCE_KEY", "Value.$" = "$.sourceKey" },
                   { Name = "SOURCE_BUCKET", "Value.$" = "$.bucket" },
-                  { Name = "OPERATION", Value = "resize" },
                 ]
               }
             ]
@@ -168,9 +209,9 @@ locals {
         }
         Retry = [
           {
-            ErrorEquals    = ["States.TaskFailed"]
+            ErrorEquals     = ["States.TaskFailed"]
             IntervalSeconds = 30
-            MaxAttempts    = 2
+            MaxAttempts     = 2
           }
         ]
         Catch = [
@@ -198,9 +239,9 @@ locals {
         ResultPath = "$.thumbnailResult"
         Retry = [
           {
-            ErrorEquals    = ["States.TaskFailed"]
+            ErrorEquals     = ["States.TaskFailed"]
             IntervalSeconds = 30
-            MaxAttempts    = 2
+            MaxAttempts     = 2
           }
         ]
         Catch = [
@@ -233,8 +274,8 @@ locals {
         Parameters = {
           TopicArn = var.sns_topic_arn
           Message = {
-            "jobId.$"  = "$.jobId"
-            status     = "COMPLETE"
+            "jobId.$" = "$.jobId"
+            status    = "COMPLETE"
           }
         }
         Next = "JobSucceeded"
@@ -250,8 +291,8 @@ locals {
         Parameters = {
           FunctionName = var.update_status_lambda_arn
           Payload = {
-            "jobId.$" = "$.jobId"
-            status    = "FAILED"
+            "jobId.$"  = "$.jobId"
+            status     = "FAILED"
             "reason.$" = "$.error.Cause"
           }
         }

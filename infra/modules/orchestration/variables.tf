@@ -14,7 +14,15 @@ variable "region" {
   type = string
 }
 
+variable "validator_lambda_arn" {
+  type = string
+}
+
 variable "thumbnail_lambda_arn" {
+  type = string
+}
+
+variable "raw_bucket_name" {
   type = string
 }
 

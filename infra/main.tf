@@ -65,8 +65,10 @@ module "orchestration" {
   environment                = var.environment
   tags                       = local.tags
   region                     = var.region
+  validator_lambda_arn       = module.compute.validator_lambda_arn
   thumbnail_lambda_arn       = module.compute.thumbnail_lambda_arn
   update_status_lambda_arn   = module.compute.update_status_lambda_arn
+  raw_bucket_name            = module.storage.raw_bucket_name
   sns_topic_arn              = module.queuing.sns_topic_arn
   ecs_cluster_arn            = module.ecs.cluster_arn
   ecs_task_definition_arn    = module.ecs.task_definition_arn

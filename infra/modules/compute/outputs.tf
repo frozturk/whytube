@@ -22,6 +22,10 @@ output "update_status_lambda_arn" {
   value = aws_lambda_function.update_status.arn
 }
 
+output "validator_lambda_arn" {
+  value = aws_lambda_function.validator.arn
+}
+
 output "update_status_function_name" {
   value = aws_lambda_function.update_status.function_name
 }
