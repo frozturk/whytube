@@ -8,33 +8,41 @@ export default function App() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const handleUploadComplete = useCallback(() => {
-    setRefreshKey((k) => k + 1);
-  }, []);
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-50 backdrop-blur-xl bg-(--color-surface)/80 border-b border-(--color-border)">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <h1 className="text-lg font-bold bg-gradient-to-r from-violet-500 via-indigo-500 to-blue-500 bg-clip-text text-transparent">
-            Video Processor
-          </h1>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <h1 className="text-lg font-bold">Video Processor</h1>
           <ThemeToggle />
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {selectedJob ? (
-          <JobDetail jobId={selectedJob} onBack={() => setSelectedJob(null)} />
-        ) : (
-          <>
-            <Upload onUploadComplete={handleUploadComplete} />
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div className="space-y-8">
+            <Upload onUploadComplete={refresh} />
             <div>
               <h2 className="text-lg font-semibold mb-4">Jobs</h2>
-              <JobList key={refreshKey} onSelectJob={setSelectedJob} />
+              <JobList key={refreshKey} onSelectJob={setSelectedJob} selectedJob={selectedJob} />
             </div>
-          </>
-        )}
+          </div>
+
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            {selectedJob ? (
+              <JobDetail
+                jobId={selectedJob}
+                onClose={() => setSelectedJob(null)}
+                onDeleted={() => { setSelectedJob(null); refresh(); }}
+              />
+            ) : (
+              <div className="flex items-center justify-center h-64 rounded-2xl border border-dashed border-(--color-border) text-(--color-text-secondary) text-sm">
+                Select a job to view details
+              </div>
+            )}
+          </div>
+        </div>
       </main>
     </div>
   );

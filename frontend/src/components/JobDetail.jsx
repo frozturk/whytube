@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { getJob, getOutputs, deleteJob } from "../api";
 import StatusBadge from "./StatusBadge";
 
-export default function JobDetail({ jobId, onBack }) {
+export default function JobDetail({ jobId, onClose, onDeleted }) {
   const [job, setJob] = useState(null);
   const [outputs, setOutputs] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -11,6 +11,11 @@ export default function JobDetail({ jobId, onBack }) {
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setJob(null);
+    setOutputs(null);
+    setSelectedVideo(0);
+    setConfirmDelete(false);
 
     async function load() {
       try {
@@ -35,7 +40,7 @@ export default function JobDetail({ jobId, onBack }) {
 
   async function handleDelete() {
     await deleteJob(jobId);
-    onBack();
+    onDeleted?.();
   }
 
   if (loading) {
@@ -53,16 +58,16 @@ export default function JobDetail({ jobId, onBack }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
+        <h3 className="text-lg font-bold flex-1 truncate">{job.sourceKey?.split("/").pop() || job.jobId}</h3>
+        <StatusBadge status={job.status} />
         <button
-          onClick={onBack}
+          onClick={onClose}
           className="p-2 rounded-lg bg-(--color-surface-alt) hover:bg-(--color-border) cursor-pointer"
         >
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
-        <h2 className="text-xl font-bold flex-1 truncate">{job.sourceKey?.split("/").pop() || job.jobId}</h2>
-        <StatusBadge status={job.status} />
       </div>
 
       <div className="rounded-2xl bg-(--color-surface-card) backdrop-blur-sm border border-(--color-border) p-5 space-y-3">
@@ -85,15 +90,15 @@ export default function JobDetail({ jobId, onBack }) {
           </div>
         </div>
         {job.failureReason && (
-          <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-            <p className="text-sm text-red-400">{job.failureReason}</p>
+          <div className="p-3 rounded-lg bg-(--color-surface-alt) border border-(--color-border)">
+            <p className="text-sm text-(--color-text-secondary)">{job.failureReason}</p>
           </div>
         )}
       </div>
 
       {videos.length > 0 && (
         <div className="space-y-3">
-          <h3 className="font-semibold">Videos</h3>
+          <h4 className="font-semibold text-sm">Videos</h4>
           {videos.length > 1 && (
             <div className="flex gap-2 flex-wrap">
               {videos.map((v, i) => (
@@ -102,7 +107,7 @@ export default function JobDetail({ jobId, onBack }) {
                   onClick={() => setSelectedVideo(i)}
                   className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-all ${
                     selectedVideo === i
-                      ? "bg-gradient-to-r from-violet-500 to-indigo-500 text-white"
+                      ? "bg-(--color-text-primary) text-(--color-surface)"
                       : "bg-(--color-surface-alt) hover:bg-(--color-border)"
                   }`}
                 >
@@ -122,15 +127,15 @@ export default function JobDetail({ jobId, onBack }) {
 
       {frame && (
         <div className="space-y-3">
-          <h3 className="font-semibold">Frame Preview</h3>
+          <h4 className="font-semibold text-sm">Frame Preview</h4>
           <img src={frame.url} alt="Frame" className="w-full max-w-md rounded-2xl" />
         </div>
       )}
 
       {thumbnails.length > 0 && (
         <div className="space-y-3">
-          <h3 className="font-semibold">Thumbnails</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <h4 className="font-semibold text-sm">Thumbnails</h4>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {thumbnails.map((t) => (
               <img key={t.key} src={t.url} alt="Thumbnail" className="rounded-xl w-full" />
             ))}
@@ -144,7 +149,7 @@ export default function JobDetail({ jobId, onBack }) {
             <span className="text-sm text-(--color-text-secondary)">Are you sure?</span>
             <button
               onClick={handleDelete}
-              className="px-4 py-2 rounded-lg bg-red-500 text-white text-sm font-medium hover:bg-red-600 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-(--color-text-primary) text-(--color-surface) text-sm font-medium cursor-pointer"
             >
               Delete
             </button>
@@ -158,7 +163,7 @@ export default function JobDetail({ jobId, onBack }) {
         ) : (
           <button
             onClick={() => setConfirmDelete(true)}
-            className="px-4 py-2 rounded-lg bg-red-500/10 text-red-400 text-sm font-medium hover:bg-red-500/20 cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-(--color-surface-alt) text-(--color-text-secondary) text-sm font-medium hover:bg-(--color-border) cursor-pointer"
           >
             Delete Job
           </button>

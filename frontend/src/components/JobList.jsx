@@ -10,7 +10,7 @@ function timeAgo(dateStr) {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
-export default function JobList({ onSelectJob }) {
+export default function JobList({ onSelectJob, selectedJob }) {
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -51,7 +51,9 @@ export default function JobList({ onSelectJob }) {
         <button
           key={job.jobId}
           onClick={() => onSelectJob(job.jobId)}
-          className="text-left p-5 rounded-2xl bg-(--color-surface-card) backdrop-blur-sm border border-(--color-border) hover:border-violet-500/50 hover:scale-[1.02] transition-all cursor-pointer"
+          className={`text-left p-5 rounded-2xl bg-(--color-surface-card) backdrop-blur-sm border transition-all cursor-pointer hover:scale-[1.02] ${
+            selectedJob === job.jobId ? "border-(--color-text-primary)" : "border-(--color-border) hover:border-(--color-text-secondary)"
+          }`}
         >
           <div className="flex items-center justify-between mb-3">
             <StatusBadge status={job.status} />
@@ -59,7 +61,7 @@ export default function JobList({ onSelectJob }) {
           </div>
           <p className="text-sm font-medium truncate">{job.sourceKey?.split("/").pop() || job.jobId}</p>
           {job.failureReason && (
-            <p className="text-xs text-red-400 mt-2 truncate">{job.failureReason}</p>
+            <p className="text-xs text-(--color-text-secondary) mt-2 truncate">{job.failureReason}</p>
           )}
         </button>
       ))}

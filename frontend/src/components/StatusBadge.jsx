@@ -1,9 +1,9 @@
 const styles = {
-  COMPLETED: "bg-emerald-500/20 text-emerald-400 dark:text-emerald-400 text-emerald-700",
-  PROCESSING: "bg-amber-500/20 text-amber-400 dark:text-amber-400 text-amber-700 animate-pulse",
-  VALIDATING: "bg-amber-500/20 text-amber-400 dark:text-amber-400 text-amber-700 animate-pulse",
-  FAILED: "bg-red-500/20 text-red-400 dark:text-red-400 text-red-700",
-  PENDING: "bg-slate-500/20 text-slate-400 dark:text-slate-400 text-slate-600",
+  COMPLETED: "bg-(--color-text-primary)/10 text-(--color-text-primary)",
+  PROCESSING: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
+  VALIDATING: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
+  FAILED: "bg-(--color-text-primary)/10 text-(--color-text-secondary) line-through",
+  PENDING: "bg-(--color-text-secondary)/10 text-(--color-text-secondary)",
 };
 
 export default function StatusBadge({ status }) {

@@ -57,7 +57,7 @@ export default function Upload({ onUploadComplete }) {
       onDrop={onDrop}
       onClick={() => !uploading && inputRef.current?.click()}
       className={`relative rounded-2xl border-2 border-dashed p-8 text-center cursor-pointer transition-all
-        ${dragging ? "border-violet-500 bg-violet-500/10 scale-[1.02]" : "border-(--color-border) hover:border-violet-500/50"}
+        ${dragging ? "border-(--color-text-primary) bg-(--color-surface-alt) scale-[1.02]" : "border-(--color-border) hover:border-(--color-text-secondary)"}
         ${uploading ? "pointer-events-none" : ""}`}
     >
       <input
@@ -71,7 +71,7 @@ export default function Upload({ onUploadComplete }) {
         <div className="space-y-3">
           <div className="w-full bg-(--color-surface-alt) rounded-full h-2 overflow-hidden">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 via-indigo-500 to-blue-500 transition-all duration-300"
+              className="h-full rounded-full bg-(--color-text-primary) transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -86,7 +86,7 @@ export default function Upload({ onUploadComplete }) {
           <p className="text-sm text-(--color-text-secondary)">Supports all video formats</p>
         </div>
       )}
-      {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-sm text-(--color-text-secondary)">{error}</p>}
     </div>
   );
 }
