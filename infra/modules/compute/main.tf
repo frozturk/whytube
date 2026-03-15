@@ -16,6 +16,12 @@ data "archive_file" "thumbnail" {
   output_path = "${path.module}/../../../lambdas/thumbnail.zip"
 }
 
+data "archive_file" "update_status" {
+  type        = "zip"
+  source_dir  = "${path.module}/../../../lambdas/update-status"
+  output_path = "${path.module}/../../../lambdas/update-status.zip"
+}
+
 data "archive_file" "sharp_layer" {
   type        = "zip"
   source_dir  = "${path.module}/../../../lambdas/layers/sharp"
@@ -57,6 +63,12 @@ resource "aws_iam_role" "thumbnail" {
   tags               = var.tags
 }
 
+resource "aws_iam_role" "update_status" {
+  name               = "${var.project_name}-update-status-${var.environment}"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
+  tags               = var.tags
+}
+
 resource "aws_iam_role_policy_attachment" "presign_basic" {
   role       = aws_iam_role.presign.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
@@ -69,6 +81,11 @@ resource "aws_iam_role_policy_attachment" "validator_basic" {
 
 resource "aws_iam_role_policy_attachment" "thumbnail_basic" {
   role       = aws_iam_role.thumbnail.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+}
+
+resource "aws_iam_role_policy_attachment" "update_status_basic" {
+  role       = aws_iam_role.update_status.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
@@ -150,6 +167,22 @@ resource "aws_iam_role_policy" "thumbnail" {
         Effect   = "Allow"
         Action   = ["sns:Publish"]
         Resource = var.sns_topic_arn
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "update_status" {
+  name = "${var.project_name}-update-status-${var.environment}"
+  role = aws_iam_role.update_status.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:UpdateItem"]
+        Resource = var.jobs_table_arn
       }
     ]
   })
@@ -266,6 +299,22 @@ resource "aws_s3_bucket_notification" "raw" {
   }
 
   depends_on = [aws_lambda_permission.s3]
+}
+
+resource "aws_lambda_function" "update_status" {
+  function_name    = "${var.project_name}-update-status-${var.environment}"
+  filename         = data.archive_file.update_status.output_path
+  source_code_hash = data.archive_file.update_status.output_base64sha256
+  handler          = "index.handler"
+  runtime          = "nodejs20.x"
+  memory_size      = 512
+  timeout          = 30
+  role             = aws_iam_role.update_status.arn
+  tags             = var.tags
+
+  environment {
+    variables = local.lambda_env
+  }
 }
 
 resource "aws_lambda_event_source_mapping" "thumbnail" {

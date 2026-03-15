@@ -13,3 +13,15 @@ output "validator_function_name" {
 output "thumbnail_function_name" {
   value = aws_lambda_function.thumbnail.function_name
 }
+
+output "thumbnail_lambda_arn" {
+  value = aws_lambda_function.thumbnail.arn
+}
+
+output "update_status_lambda_arn" {
+  value = aws_lambda_function.update_status.arn
+}
+
+output "update_status_function_name" {
+  value = aws_lambda_function.update_status.function_name
+}

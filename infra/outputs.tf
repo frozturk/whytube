@@ -21,3 +21,11 @@ output "sns_topic_arn" {
 output "api_gateway_url" {
   value = module.compute.api_gateway_url
 }
+
+output "state_machine_arn" {
+  value = module.orchestration.state_machine_arn
+}
+
+output "ecs_cluster_arn" {
+  value = module.ecs.cluster_arn
+}

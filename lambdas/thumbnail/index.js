@@ -9,8 +9,14 @@ const dynamo = new DynamoDBClient({ region: process.env.REGION });
 const sns = new SNSClient({ region: process.env.REGION });
 
 exports.handler = async (event) => {
-  for (const record of event.Records) {
-    const message = JSON.parse(record.body);
+  let items;
+  if (event.Records) {
+    items = event.Records.map(r => JSON.parse(r.body));
+  } else {
+    items = [event];
+  }
+
+  for (const message of items) {
     const { jobId, sourceKey, bucket, contentType } = message;
 
     if (contentType.startsWith("video/")) {
