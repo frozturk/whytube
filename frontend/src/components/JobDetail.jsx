@@ -29,33 +29,45 @@ export default memo(function JobDetail({ jobId, onClose, onDeleted }) {
       }
     }
 
-    async function load() {
+    async function fetchStatus() {
       try {
-        const [jobData, outputData] = await Promise.all([
-          getJob(jobId),
-          getOutputs(jobId).catch(() => null),
-        ]);
-        if (cancelled) return;
-
+        const jobData = await getJob(jobId);
+        if (cancelled) return null;
         setJob(jobData);
-
-        if (!outputsRef.current && outputData) {
-          outputsRef.current = outputData;
-          setOutputs(outputData);
-        }
-
-        if (TERMINAL.includes(jobData.status)) {
-          stopPolling();
-        }
+        return jobData.status;
       } catch {
-        /* ignore */
+        return null;
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
 
-    load();
-    intervalRef.current = setInterval(load, 5000);
+    async function fetchOutputs() {
+      if (outputsRef.current) return;
+      try {
+        const data = await getOutputs(jobId);
+        if (cancelled) return;
+        outputsRef.current = data;
+        setOutputs(data);
+      } catch {
+        /* ignore */
+      }
+    }
+
+    fetchStatus().then(async (status) => {
+      if (cancelled) return;
+      if (TERMINAL.includes(status)) {
+        fetchOutputs();
+        return;
+      }
+      intervalRef.current = setInterval(async () => {
+        const s = await fetchStatus();
+        if (TERMINAL.includes(s)) {
+          stopPolling();
+          fetchOutputs();
+        }
+      }, 5000);
+    });
 
     return () => { cancelled = true; stopPolling(); };
   }, [jobId]);
