@@ -19,14 +19,6 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: eu-central-1
-      - uses: aws-actions/amazon-ecr-login@v2
-        id: ecr
-      - name: Build and push
-        working-directory: media-processor
-        run: |
-          IMAGE=${{ steps.ecr.outputs.registry }}/awsvideo-media-processor-dev
-          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
-          docker push $IMAGE --all-tags
       - name: Install Lambda dependencies
         run: |
           cd lambdas/layers/sharp/nodejs
@@ -38,3 +30,11 @@ jobs:
         run: |
           terraform init
           terraform apply -auto-approve
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - name: Build and push
+        working-directory: media-processor
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/awsvideo-media-processor-dev
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE --all-tags
