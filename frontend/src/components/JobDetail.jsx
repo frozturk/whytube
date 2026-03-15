@@ -8,10 +8,12 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [selectedVideo, setSelectedVideo] = useState(0);
-  const jobRef = useRef(null);
+  const doneRef = useRef(false);
+  const intervalRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
+    doneRef.current = false;
     setLoading(true);
     setJob(null);
     setOutputs(null);
@@ -19,15 +21,27 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
     setConfirmDelete(false);
 
     async function load() {
+      if (doneRef.current) return;
       try {
-        const [jobData, outputData] = await Promise.all([
-          getJob(jobId),
-          getOutputs(jobId).catch(() => null),
-        ]);
+        const jobData = await getJob(jobId);
         if (cancelled) return;
         setJob(jobData);
-        jobRef.current = jobData.status;
-        setOutputs(outputData);
+
+        const terminal = ["COMPLETED", "FAILED"].includes(jobData.status);
+
+        if (!doneRef.current) {
+          const outputData = await getOutputs(jobId).catch(() => null);
+          if (cancelled) return;
+          setOutputs(outputData);
+        }
+
+        if (terminal) {
+          doneRef.current = true;
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+          }
+        }
       } catch {
         /* ignore */
       } finally {
@@ -36,11 +50,11 @@ export default function JobDetail({ jobId, onClose, onDeleted }) {
     }
 
     load();
-    const interval = setInterval(() => {
-      if (["COMPLETED", "FAILED"].includes(jobRef.current)) return;
-      load();
-    }, 5000);
-    return () => { cancelled = true; clearInterval(interval); };
+    intervalRef.current = setInterval(load, 5000);
+    return () => {
+      cancelled = true;
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
   }, [jobId]);
 
   async function handleDelete() {
