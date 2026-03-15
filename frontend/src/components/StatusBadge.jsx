@@ -1,6 +1,7 @@
 const styles = {
-  COMPLETED: "bg-(--color-text-primary)/10 text-(--color-text-primary)",
-  PROCESSING: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
+  COMPLETE: "bg-(--color-text-primary)/10 text-(--color-text-primary)",
+  TRANSCODING: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
+  GENERATING_THUMBNAILS: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
   VALIDATING: "bg-(--color-text-secondary)/15 text-(--color-text-secondary) animate-pulse",
   FAILED: "bg-(--color-text-primary)/10 text-(--color-text-secondary) line-through",
   PENDING: "bg-(--color-text-secondary)/10 text-(--color-text-secondary)",

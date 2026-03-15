@@ -10,10 +10,10 @@ function timeAgo(dateStr) {
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
-const ACTIVE = ["PENDING", "VALIDATING", "PROCESSING"];
+const TERMINAL = ["COMPLETE", "FAILED"];
 
 function hasActive(jobs) {
-  return jobs.some((j) => ACTIVE.includes(j.status));
+  return jobs.some((j) => !TERMINAL.includes(j.status));
 }
 
 export default forwardRef(function JobList({ onSelectJob, selectedJob }, ref) {
