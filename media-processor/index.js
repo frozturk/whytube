@@ -1,17 +1,20 @@
 const { execFile } = require("child_process");
 const { promisify } = require("util");
 const { createWriteStream, createReadStream } = require("fs");
-const { readFile, writeFile } = require("fs/promises");
 const { pipeline } = require("stream/promises");
 const { S3Client, GetObjectCommand, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { DynamoDBClient, UpdateItemCommand } = require("@aws-sdk/client-dynamodb");
 const { SFNClient, SendTaskSuccessCommand, SendTaskFailureCommand } = require("@aws-sdk/client-sfn");
-const sharp = require("sharp");
 
 const execFileAsync = promisify(execFile);
 
+const RESOLUTIONS = [
+  { label: "720p", width: 1280, height: 720 },
+  { label: "480p", width: 854, height: 480 },
+  { label: "360p", width: 640, height: 360 },
+];
+
 const {
-  OPERATION,
   JOB_ID,
   SOURCE_KEY,
   SOURCE_BUCKET,
@@ -21,7 +24,7 @@ const {
   TASK_TOKEN,
 } = process.env;
 
-const required = { OPERATION, JOB_ID, SOURCE_KEY, SOURCE_BUCKET, OUTPUT_BUCKET, JOBS_TABLE, AWS_REGION, TASK_TOKEN };
+const required = { JOB_ID, SOURCE_KEY, SOURCE_BUCKET, OUTPUT_BUCKET, JOBS_TABLE, AWS_REGION, TASK_TOKEN };
 for (const [k, v] of Object.entries(required)) {
   if (!v) {
     console.error(`Missing env var: ${k}`);
@@ -57,28 +60,19 @@ async function upload(key, filePath, contentType) {
 }
 
 async function transcode() {
-  const outputPath = "/tmp/output.mp4";
-  await execFileAsync("ffmpeg", [
-    "-i", "/tmp/input",
-    "-c:v", "libx264",
-    "-c:a", "aac",
-    "-movflags", "+faststart",
-    "-y", outputPath,
-  ]);
-  const key = `${JOB_ID}/transcoded.mp4`;
-  await upload(key, outputPath, "video/mp4");
-  return [key];
-}
-
-async function resize() {
-  const input = await readFile("/tmp/input");
-  const sizes = [1920, 1280, 640];
   const outputs = [];
-  for (const width of sizes) {
-    const outputPath = `/tmp/resized-${width}.webp`;
-    await sharp(input).resize({ width, fit: "inside" }).webp().toFile(outputPath);
-    const key = `${JOB_ID}/resized-${width}.webp`;
-    await upload(key, outputPath, "image/webp");
+  for (const { label, width, height } of RESOLUTIONS) {
+    const outputPath = `/tmp/output-${label}.mp4`;
+    await execFileAsync("ffmpeg", [
+      "-i", "/tmp/input",
+      "-vf", `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2`,
+      "-c:v", "libx264",
+      "-c:a", "aac",
+      "-movflags", "+faststart",
+      "-y", outputPath,
+    ]);
+    const key = `${JOB_ID}/${label}.mp4`;
+    await upload(key, outputPath, "video/mp4");
     outputs.push(key);
   }
   return outputs;
@@ -87,19 +81,11 @@ async function resize() {
 async function main() {
   await updateStatus("PROCESSING");
   await downloadSource();
-
-  let outputs;
-  if (OPERATION === "transcode") {
-    outputs = await transcode();
-  } else if (OPERATION === "resize") {
-    outputs = await resize();
-  } else {
-    throw new Error(`Unknown operation: ${OPERATION}`);
-  }
+  const outputs = await transcode();
 
   await sfn.send(new SendTaskSuccessCommand({
     taskToken: TASK_TOKEN,
-    output: JSON.stringify({ jobId: JOB_ID, operation: OPERATION, outputs }),
+    output: JSON.stringify({ jobId: JOB_ID, outputs }),
   }));
 }
 
