@@ -15,4 +15,9 @@ terraform {
 
 provider "aws" {
   region = var.region
+  default_tags {
+    tags = {
+      awsApplication = "arn:aws:resource-groups:eu-central-1:291334338952:group/VIDEOT/01zdj9jd1zhffdwzae25sp1whz"
+    }
+  }
 }
