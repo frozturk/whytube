@@ -38,7 +38,7 @@ resource "aws_lambda_layer_version" "sharp" {
   filename            = data.archive_file.sharp_layer.output_path
   source_code_hash    = data.archive_file.sharp_layer.output_base64sha256
   layer_name          = "${var.project_name}-sharp-${var.environment}"
-  compatible_runtimes = ["nodejs24.x"]
+  compatible_runtimes = ["nodejs22.x"]
 }
 
 data "aws_iam_policy_document" "lambda_assume" {
