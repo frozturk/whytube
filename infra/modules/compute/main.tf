@@ -38,7 +38,7 @@ resource "aws_lambda_layer_version" "sharp" {
   filename            = data.archive_file.sharp_layer.output_path
   source_code_hash    = data.archive_file.sharp_layer.output_base64sha256
   layer_name          = "${var.project_name}-sharp-${var.environment}"
-  compatible_runtimes = ["nodejs20.x"]
+  compatible_runtimes = ["nodejs24.x"]
 }
 
 data "aws_iam_policy_document" "lambda_assume" {
@@ -222,7 +222,7 @@ resource "aws_lambda_function" "presign" {
   filename         = data.archive_file.presign.output_path
   source_code_hash = data.archive_file.presign.output_base64sha256
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs24.x"
   memory_size      = 512
   timeout          = 30
   role             = aws_iam_role.presign.arn
@@ -238,7 +238,7 @@ resource "aws_lambda_function" "validator" {
   filename         = data.archive_file.validator.output_path
   source_code_hash = data.archive_file.validator.output_base64sha256
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs24.x"
   memory_size      = 512
   timeout          = 30
   role             = aws_iam_role.validator.arn
@@ -254,7 +254,7 @@ resource "aws_lambda_function" "ui" {
   filename         = data.archive_file.ui.output_path
   source_code_hash = data.archive_file.ui.output_base64sha256
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs24.x"
   memory_size      = 256
   timeout          = 10
   role             = aws_iam_role.ui.arn
@@ -270,7 +270,7 @@ resource "aws_lambda_function" "thumbnail" {
   filename         = data.archive_file.thumbnail.output_path
   source_code_hash = data.archive_file.thumbnail.output_base64sha256
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs24.x"
   memory_size      = 512
   timeout          = 60
   role             = aws_iam_role.thumbnail.arn
@@ -372,7 +372,7 @@ resource "aws_lambda_function" "update_status" {
   filename         = data.archive_file.update_status.output_path
   source_code_hash = data.archive_file.update_status.output_base64sha256
   handler          = "index.handler"
-  runtime          = "nodejs20.x"
+  runtime          = "nodejs24.x"
   memory_size      = 512
   timeout          = 30
   role             = aws_iam_role.update_status.arn

@@ -40,7 +40,7 @@ jobs:
           echo "cf_distribution_id=$(terraform output -raw cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Build frontend
         working-directory: frontend
         run: |
