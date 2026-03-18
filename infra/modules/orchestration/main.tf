@@ -186,7 +186,7 @@ locals {
         Catch = [
           {
             ErrorEquals = ["States.ALL"]
-            Next        = "FailState"
+            Next        = "JobFailed"
             ResultPath  = "$.error"
           }
         ]
