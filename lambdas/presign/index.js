@@ -6,7 +6,7 @@ const { randomUUID } = require("crypto");
 const s3 = new S3Client({ region: process.env.REGION });
 const dynamo = new DynamoDBClient({ region: process.env.REGION });
 
-const MAX_SIZE = 50 * 1024 * 1024;
+const MAX_SIZE = 120 * 1024 * 1024;
 
 exports.handler = async (event) => {
   const params = event.queryStringParameters || {};
